@@ -2,12 +2,13 @@
 
 An agent that answers questions about public city purchasing data by turning them into safe, read-only SQL.
 
-**Status: work in progress.** The data step and the SQL guardrails work and are tested. The agent itself is being built.
+**Status: work in progress.** The data step, the SQL guardrails and the model connection work and are tested. The agent itself is being built.
 
 | Part | Status |
 |---|---|
 | Download, clean and check the data | Done |
 | SQL guardrails | Done |
+| Language model connection | Done |
 | Agent | Next |
 | API, Docker, CI and deployment | Planned |
 
@@ -43,6 +44,21 @@ SQL written by a language model is not trusted. It passes two separate layers:
 2. **A locked database** (`procurement/database.py`). The connection is read-only, cannot reach files or the internet, and its settings cannot be changed. Results stop at 100 rows and queries stop after 10 seconds.
 
 The tests also attack the second layer directly, to show that it holds without the first.
+
+## Language model
+
+The code uses one small interface (`procurement/llm.py`), so the model can be changed in the settings. Create a file named `.env` in the main folder. Git ignores it.
+
+```
+GROQ_API_KEY=your-key
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `LLM_PROVIDER` | `groq` | `groq` (online) or `ollama` (on your own computer) |
+| `LLM_MODEL` | `openai/gpt-oss-120b` for Groq | Any model the provider offers |
+
+Check it with `.venv\Scripts\python -m scripts.try_model`. The tests use a fake service and need no key.
 
 ## Data checks
 

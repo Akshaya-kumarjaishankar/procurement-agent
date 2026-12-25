@@ -1,4 +1,6 @@
 duckdb==2.0.1
+openai==3.76.1
 pytest==9.2.0
+python-dotenv==1.2.4
 sqlglot==30.41.0
 truststore==0.10.5
