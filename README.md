@@ -2,7 +2,7 @@
 
 An agent that answers questions about public city purchasing data by turning them into safe, read-only SQL.
 
-**Status: work in progress.** The agent answers questions on your own computer. Its answer quality has not been measured yet, and it is not online yet.
+**Status: work in progress.** The agent and its web API run on your own computer. Its answer quality has not been measured yet, and it is not online yet.
 
 | Part | Status |
 |---|---|
@@ -10,7 +10,8 @@ An agent that answers questions about public city purchasing data by turning the
 | SQL guardrails | Done |
 | Language model connection | Done |
 | Agent | Working, answer quality not measured yet |
-| API, Docker, CI and deployment | Planned |
+| Web API | Done |
+| Docker, CI and deployment | Planned |
 
 ## The data
 
@@ -52,6 +53,29 @@ How it works, step by step ([LangGraph](https://github.com/langchain-ai/langgrap
 4. **Write the answer.** The model explains the result in plain English.
 
 Every question is logged in `logs/questions.jsonl` with each query tried, the status and the answer.
+
+## Web API
+
+```powershell
+.venv\Scripts\python -m uvicorn procurement.api:app --port 8000
+```
+
+Then open http://localhost:8000/docs to try it in the browser.
+
+| Address | Purpose |
+|---|---|
+| `POST /ask` | Send `{"question": "..."}` and get the answer, the SQL and the rows |
+| `GET /health` | Check that the app is running |
+
+Questions are limited to 300 characters and 5 per minute. Set `APP_API_KEY` in `.env` to require an `X-API-Key` header. Each answer has an `id` that is also in the log.
+
+| Code | Meaning |
+|---|---|
+| 200 | The agent replied. `status` is `answered`, `not_answerable` or `failed` |
+| 401 | The key is missing or wrong |
+| 422 | The question is empty or too long |
+| 429 | Too many questions in one minute |
+| 503 | The language model is not available |
 
 ## SQL guardrails
 

@@ -81,6 +81,11 @@ def test_empty_answer_is_an_error(model: ChatModel, monkeypatch: pytest.MonkeyPa
         model.complete("a", "b")
 
 
+def test_special_spaces_become_normal(model: ChatModel, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(FakeService, "answer", "There were\u202f105,066\u00a0orders.")
+    assert model.complete("a", "b") == "There were 105,066 orders."
+
+
 def test_missing_key_is_explained(clean_settings: None) -> None:
     with pytest.raises(ModelError, match="GROQ_API_KEY is missing"):
         load_model()

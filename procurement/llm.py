@@ -67,10 +67,15 @@ class ChatModel:
             raise ModelError("The model service could not be reached.") from error
         except openai.APIStatusError as error:
             raise ModelError(f"The model service returned error {error.status_code}.") from error
-        text = (response.choices[0].message.content or "").strip()
+        text = _plain_spaces(response.choices[0].message.content or "").strip()
         if not text:
             raise ModelError("The model returned an empty answer.")
         return text
+
+
+def _plain_spaces(text: str) -> str:
+    """Models sometimes use special spaces and hyphens, which break searching and copying."""
+    return text.replace("\u202f", " ").replace("\u00a0", " ").replace("\u2011", "-")
 
 
 def load_model() -> ChatModel:

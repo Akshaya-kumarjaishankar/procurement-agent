@@ -92,17 +92,18 @@ def test_everything_is_logged(con: duckdb.DuckDBPyConnection, tmp_path: Path) ->
     model = FakeModel(GOOD_SQL, "ok", ModelError("The model's free limit is reached."))
     agent = ProcurementAgent(model, con)
     ask_and_log(agent, "Top supplier?", log_file)
-    failed = ask_and_log(agent, "Another question", log_file)
+    second_answer = ask_and_log(agent, "Another question", log_file)
     first, second = [json.loads(line) for line in log_file.read_text().splitlines()]
     assert first["question"] == "Top supplier?"
     assert first["attempts"] == [{"sql": GOOD_SQL, "error": ""}]
     assert (first["answer"], first["row_count"], first["status"]) == ("ok", 2, "answered")
-    assert (second["status"], failed.status) == ("failed", "failed")
+    assert second["id"] == second_answer.id
+    assert second["status"] == "unavailable"
     assert second["answer"] == "The model's free limit is reached."
 
 
 def test_queries_are_kept_when_the_model_stops_halfway(con: duckdb.DuckDBPyConnection) -> None:
     model = FakeModel(GOOD_SQL, ModelError("The model's free limit is reached."))
     answer = ProcurementAgent(model, con).ask("Top supplier?")
-    assert answer.status == "failed"
+    assert answer.status == "unavailable"
     assert answer.attempts == [{"sql": GOOD_SQL, "error": ""}]

@@ -19,7 +19,7 @@ def main() -> None:
     except ModelError as error:
         print(f"FAILED: {error}")
         return
-    answer = ask_and_log(ProcurementAgent(model, open_database(DB_FILE)), question)
+    answer = ask_and_log(ProcurementAgent(model, open_database(DB_FILE)), question).answer
     print(f"Status: {answer.status}")
     print(f"Answer: {answer.answer}")
     for number, attempt in enumerate(answer.attempts, start=1):

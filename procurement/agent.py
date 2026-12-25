@@ -17,7 +17,8 @@ MAX_ATTEMPTS = 3
 ROWS_SHOWN_TO_MODEL = 20
 CANNOT_ANSWER = "CANNOT_ANSWER:"
 
-Status = Literal["answered", "not_answerable", "failed"]
+# "failed" means no working query was found. "unavailable" means the model could not be used.
+Status = Literal["answered", "not_answerable", "failed", "unavailable"]
 
 
 class State(TypedDict):
@@ -103,7 +104,7 @@ class ProcurementAgent:
         try:
             reply = _clean_reply(self._model.complete(self._sql_instructions, message))
         except ModelError as error:
-            return {"status": "failed", "answer": str(error)}
+            return {"status": "unavailable", "answer": str(error)}
         if reply.upper().startswith(CANNOT_ANSWER):
             reason = reply[len(CANNOT_ANSWER):].strip()
             return {"status": "not_answerable", "answer": f"I can't answer that. {reason}".strip()}
@@ -128,7 +129,7 @@ class ProcurementAgent:
         try:
             answer = self._model.complete(ANSWER_INSTRUCTIONS, message)
         except ModelError as error:
-            return {"status": "failed", "answer": str(error)}
+            return {"status": "unavailable", "answer": str(error)}
         return {"status": "answered", "answer": answer}
 
     def _give_up(self, state: State) -> dict:
