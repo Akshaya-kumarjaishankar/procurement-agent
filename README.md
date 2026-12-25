@@ -2,14 +2,14 @@
 
 An agent that answers questions about public city purchasing data by turning them into safe, read-only SQL.
 
-**Status: work in progress.** The data step, the SQL guardrails and the model connection work and are tested. The agent itself is being built.
+**Status: work in progress.** The agent answers questions on your own computer. Its answer quality has not been measured yet, and it is not online yet.
 
 | Part | Status |
 |---|---|
 | Download, clean and check the data | Done |
 | SQL guardrails | Done |
 | Language model connection | Done |
-| Agent | Next |
+| Agent | Working, answer quality not measured yet |
 | API, Docker, CI and deployment | Planned |
 
 ## The data
@@ -35,6 +35,23 @@ On Mac or Linux, use `.venv/bin/python` instead of `.venv\Scripts\python`.
 This creates `data/procurement.duckdb` with one table, `purchase_orders`.
 
 To see safe and unsafe queries being handled, run `.venv\Scripts\python -m scripts.try_guardrails`.
+
+## Ask a question
+
+```powershell
+.venv\Scripts\python -m scripts.ask "Which department ordered the most?"
+```
+
+This needs a model key: see "Language model" below.
+
+How it works, step by step ([LangGraph](https://github.com/langchain-ai/langgraph) connects the steps):
+
+1. **Write SQL.** The model turns the question into SQL, or says the data cannot answer it.
+2. **Check and run.** The guardrails check the SQL, then the locked database runs it.
+3. **Try again.** If the query fails, the model sees the error and corrects it, up to 3 tries in total.
+4. **Write the answer.** The model explains the result in plain English.
+
+Every question is logged in `logs/questions.jsonl` with each query tried, the status and the answer.
 
 ## SQL guardrails
 
