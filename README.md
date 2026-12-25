@@ -2,13 +2,14 @@
 
 An agent that answers questions about public city purchasing data by turning them into safe, read-only SQL.
 
-**Status: work in progress.** The data step works and is tested. The agent itself is being built.
+**Status: work in progress.** The data step and the SQL guardrails work and are tested. The agent itself is being built.
 
 | Part | Status |
 |---|---|
 | Download, clean and check the data | Done |
-| SQL guardrails | Next |
-| Agent, API, Docker, CI and deployment | Planned |
+| SQL guardrails | Done |
+| Agent | Next |
+| API, Docker, CI and deployment | Planned |
 
 ## The data
 
@@ -31,6 +32,17 @@ python -m venv .venv
 On Mac or Linux, use `.venv/bin/python` instead of `.venv\Scripts\python`.
 
 This creates `data/procurement.duckdb` with one table, `purchase_orders`.
+
+To see safe and unsafe queries being handled, run `.venv\Scripts\python -m scripts.try_guardrails`.
+
+## SQL guardrails
+
+SQL written by a language model is not trusted. It passes two separate layers:
+
+1. **A check before running** (`procurement/guardrails.py`). The query must be a single SELECT that reads only the `purchase_orders` table. Commands that change data, other tables, table functions, and functions that read files or settings are blocked.
+2. **A locked database** (`procurement/database.py`). The connection is read-only, cannot reach files or the internet, and its settings cannot be changed. Results stop at 100 rows and queries stop after 10 seconds.
+
+The tests also attack the second layer directly, to show that it holds without the first.
 
 ## Data checks
 
