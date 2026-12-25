@@ -1,2 +1,60 @@
-# procurement-agent
-Work in progress: an AI agent that answers procurement questions by turning them into safe, read-only SQL on public purchase-order data.
+# Procurement agent
+
+An agent that answers questions about public city purchasing data by turning them into safe, read-only SQL.
+
+**Status: work in progress.** The data step works and is tested. The agent itself is being built.
+
+| Part | Status |
+|---|---|
+| Download, clean and check the data | Done |
+| SQL guardrails | Next |
+| Agent, API, Docker, CI and deployment | Planned |
+
+## The data
+
+[Purchasing Commodity Data](https://data.sf.gov/d/ebsh-uavg), published by the City and County of San Francisco under the [Public Domain Dedication and License](http://opendatacommons.org/licenses/pddl/1.0/). This project uses fiscal year 2026: July 1, 2025 to June 30, 2026.
+
+One row is one line of a purchase order. The raw file is not stored here; the download step fetches it.
+
+## Run it
+
+You need Python 3.11 or newer.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m procurement.download_data
+.venv\Scripts\python -m procurement.build_table
+.venv\Scripts\python -m pytest -q
+```
+
+On Mac or Linux, use `.venv/bin/python` instead of `.venv\Scripts\python`.
+
+This creates `data/procurement.duckdb` with one table, `purchase_orders`.
+
+## Data checks
+
+The local copy was compared with totals calculated on the city's own site on December 25, 2026:
+
+| Check | City's site | Local table |
+|---|---|---|
+| Order lines | 538,783 | 538,783 |
+| Orders | 105,066 | 105,066 |
+| Ordered amount | $9,156,636,525.41 | $9,156,636,525.41 |
+
+The city updates the data weekly, so later downloads can differ slightly.
+
+## Cleaning rules
+
+- Rows that are identical in every column are removed. This year has none.
+- Rows without a readable amount are removed. This year has none.
+- A quantity of 0 becomes empty, because it means the quantity was not recorded.
+- A repeated line number is kept, because the city can split one line into parts.
+- Supplier names are standardised: capitals, no punctuation, no legal ending. 5,138 names become 5,119. The original name is kept in `supplier_original`.
+
+## Known limits
+
+- Amounts are what the city ordered, not what it paid.
+- 40,170 lines have no quantity, so unit prices should not be calculated from this table.
+- 557 lines have no order date.
+- Removing legal endings can join two related but separate companies, such as an LLC and an LP with the same name.
