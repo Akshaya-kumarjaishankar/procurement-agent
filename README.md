@@ -1,5 +1,7 @@
 # Procurement agent
 
+[![CI](https://github.com/Akshaya-kumarjaishankar/procurement-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Akshaya-kumarjaishankar/procurement-agent/actions/workflows/ci.yml)
+
 An agent that answers questions about public city purchasing data by turning them into safe, read-only SQL.
 
 **Status: work in progress.** The agent and its web API run on your own computer. Its answer quality has not been measured yet, and it is not online yet.
@@ -12,7 +14,8 @@ An agent that answers questions about public city purchasing data by turning the
 | Agent | Working, answer quality not measured yet |
 | Web API | Done |
 | Docker image | Done |
-| CI and deployment | Planned |
+| CI: tests and published image | Done |
+| Deployment on Azure | Next |
 
 ## The data
 
@@ -95,6 +98,17 @@ docker run --rm -p 8000:8000 --env-file .env procurement-agent
 ```
 
 The build has two stages. The first downloads the data and builds the table. The second holds only the code, the packages and the finished table, and runs as a normal user, not as administrator. The model key is passed in when the container starts and is never stored in the image.
+
+## CI
+
+After every push to `main`, GitHub Actions:
+
+1. runs all tests,
+2. builds the image,
+3. starts it and checks `/health`,
+4. publishes it to the GitHub Container Registry, tagged `latest` and with the commit ID.
+
+If one step fails, the next ones do not run.
 
 ## Language model
 
