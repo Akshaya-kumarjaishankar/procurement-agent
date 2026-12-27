@@ -8,6 +8,7 @@ import duckdb
 from procurement.download_data import RAW_FILE
 
 DB_FILE = Path("data/procurement.duckdb")
+MIN_ROWS = 500_000  # The year has about 539,000 lines. Far fewer means a broken download.
 
 # Legal endings that make one supplier look like several, e.g. "Acme Inc" and "Acme".
 LEGAL_ENDINGS = "INCORPORATED|INC|LLC|LLP|LP|LTD|LIMITED|CORPORATION|CORP|COMPANY|CO"
@@ -71,6 +72,14 @@ def count_csv_rows(path: Path) -> int:
         return sum(1 for row in csv.reader(file) if row) - 1
 
 
+def check_row_counts(counted_by_python: int, rows_in_raw: int, min_rows: int = MIN_ROWS) -> None:
+    """Stop when rows were lost or the download looks incomplete."""
+    if counted_by_python != rows_in_raw:
+        raise ValueError(f"Row counts differ: {counted_by_python:,} and {rows_in_raw:,}.")
+    if rows_in_raw < min_rows:
+        raise ValueError(f"Only {rows_in_raw:,} rows found. Download the data again.")
+
+
 def quality_report(con: duckdb.DuckDBPyConnection) -> dict[str, int]:
     """Count what was removed and what is still imperfect."""
     checks = {
@@ -118,9 +127,11 @@ def main() -> None:
     load_raw(con, RAW_FILE)
     build_clean_table(con)
 
+    counted_by_python = count_csv_rows(RAW_FILE)
+    report = quality_report(con)
     print("Quality report")
-    print(f"  {'Rows counted by Python':<34} {count_csv_rows(RAW_FILE):>12,}")
-    for name, value in quality_report(con).items():
+    print(f"  {'Rows counted by Python':<34} {counted_by_python:>12,}")
+    for name, value in report.items():
         print(f"  {name:<34} {value:>12,}")
 
     print_amounts(con, "Total ordered amount",
@@ -130,6 +141,7 @@ def main() -> None:
                   "GROUP BY 1 ORDER BY total DESC LIMIT 10")
     print_merged_names(con)
     con.close()
+    check_row_counts(counted_by_python, report["Rows in raw file"])
     print(f"\nSaved {DB_FILE} ({DB_FILE.stat().st_size / 1_000_000:.1f} MB)")
 
 

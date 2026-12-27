@@ -5,7 +5,7 @@ from datetime import date
 import duckdb
 import pytest
 
-from procurement.build_table import build_clean_table, supplier_sql
+from procurement.build_table import build_clean_table, check_row_counts, supplier_sql
 
 RAW_COLUMNS = [
     "fiscal_year", "po_dt", "purchase_order", "purchase_order_line", "agreement_no",
@@ -78,3 +78,13 @@ def test_row_without_amount_is_removed() -> None:
 
 def test_credits_stay_negative() -> None:
     assert float(clean({"encumbered_amount": "-5.00"})[0]["ordered_amount"]) == -5
+
+
+@pytest.mark.parametrize(("counted", "raw"), [(600_000, 599_999), (10, 10)])
+def test_lost_rows_or_a_small_download_stop_the_build(counted: int, raw: int) -> None:
+    with pytest.raises(ValueError):
+        check_row_counts(counted, raw)
+
+
+def test_a_complete_download_is_accepted() -> None:
+    check_row_counts(538_783, 538_783)

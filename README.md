@@ -11,7 +11,8 @@ An agent that answers questions about public city purchasing data by turning the
 | Language model connection | Done |
 | Agent | Working, answer quality not measured yet |
 | Web API | Done |
-| Docker, CI and deployment | Planned |
+| Docker image | Done |
+| CI and deployment | Planned |
 
 ## The data
 
@@ -25,7 +26,7 @@ You need Python 3.11 or newer.
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python -m procurement.download_data
 .venv\Scripts\python -m procurement.build_table
 .venv\Scripts\python -m pytest -q
@@ -85,6 +86,15 @@ SQL written by a language model is not trusted. It passes two separate layers:
 2. **A locked database** (`procurement/database.py`). The connection is read-only, cannot reach files or the internet, and its settings cannot be changed. Results stop at 100 rows and queries stop after 10 seconds.
 
 The tests also attack the second layer directly, to show that it holds without the first.
+
+## Docker
+
+```powershell
+docker build -t procurement-agent .
+docker run --rm -p 8000:8000 --env-file .env procurement-agent
+```
+
+The build has two stages. The first downloads the data and builds the table. The second holds only the code, the packages and the finished table, and runs as a normal user, not as administrator. The model key is passed in when the container starts and is never stored in the image.
 
 ## Language model
 
