@@ -19,6 +19,8 @@ There is one table, purchase_orders. One row is one line of a purchase order.
 Rules:
 - Return only the SQL, with no explanation.
 - Write a single SELECT on purchase_orders. Never change data.
+- The customer or buyer is always a department, never a supplier. A vendor or seller is always a
+  supplier.
 - For names of suppliers, items and contracts use ILIKE with %, because spelling varies.
 - For a top list, sort and add a LIMIT. Include the amount or count you sorted by.
 - "Most", "biggest" or "top" without saying of what means the highest total ordered_amount.

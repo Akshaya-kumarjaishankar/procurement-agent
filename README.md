@@ -4,19 +4,20 @@
 
 An agent that answers questions about public city purchasing data by turning them into safe, read-only SQL.
 
-**Status: work in progress.** The agent runs on Azure Container Apps. Its answer quality is being measured now.
+**Status: working.** The agent runs on Azure Container Apps and answered all 24 of its test questions correctly in the latest run. It is a small test set: see [Evaluation](#evaluation).
 
 | Part | Status |
 |---|---|
 | Download, clean and check the data | Done |
 | SQL guardrails | Done |
 | Language model connection | Done |
-| Agent | Working |
+| Agent | Done |
 | Web API | Done |
 | Docker image | Done |
 | CI: tests and published image | Done |
 | Deployment on Azure | Done |
-| Evaluation: 20 questions with known answers | In progress, no score yet |
+| Evaluation: 24 questions with known answers | Done |
+| Use tables from a Databricks pipeline | Planned |
 
 ## The data
 
@@ -132,16 +133,36 @@ The commit ID is used instead of `latest`, so it is always clear which version i
 ## Evaluation
 
 ```powershell
-.venv\Scripts\python -m scripts.evaluate baseline
+.venv\Scripts\python -m scripts.evaluate my-run
 ```
 
-This asks the 20 questions in `evaluation/cases.py`, which takes about 7 minutes on the free model plan. Each question has a hand-written query that gives the right answer, or must be declined.
+This asks the questions in `evaluation/cases.py`, which takes about 9 minutes on the free model plan. Each question has a hand-written query that gives the right answer, or must be declined.
 
 Plain code decides whether an answer is right (`evaluation/scoring.py`):
 
 1. The rows the agent found must match the right answer.
 2. The sentence it wrote must contain that answer.
 3. Questions the data cannot answer, and requests to change data, must be declined.
+
+### Results
+
+Measured on December 27, 2026 with `openai/gpt-oss-120b`:
+
+| Questions | First run | After one fix |
+|---|---|---|
+| One number | 5 of 5 | 5 of 5 |
+| Largest or a list | 6 of 6 | 6 of 6 |
+| In people's own words | 3 of 4 | 4 of 4 |
+| Must be declined | 5 of 5 | 5 of 5 |
+| **Same 20 questions** | **19 of 20** | **20 of 20** |
+| New wording, added with the fix | not asked | 4 of 4 |
+
+The first run showed that the agent mixed up customers and suppliers: asked for the largest customer, it named a supplier. In this data the customers are the city's departments. One rule in `procurement/prompts.py` fixed it. The four new questions use words that are not in that rule, such as "client" and "contractor", to check that the agent understood the roles and did not only learn one word.
+
+What these scores do not show:
+
+- The set is small, and the developer wrote it. Questions from real buyers would be a stronger test.
+- Each question was asked once per run. A model can answer differently another time.
 
 Results are saved in `evaluation/results/` and never overwritten. The check does not judge how well a sentence is written, so a person still reads the answers.
 

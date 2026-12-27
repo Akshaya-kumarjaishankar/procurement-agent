@@ -76,6 +76,18 @@ CASES = (
     Case("own words", "Which vendor got the most money in orders?", (_top_suppliers(1),)),
     Case("own words", "how much did the airport order",
          (f"SELECT {AMOUNT} FROM purchase_orders WHERE department = 'Airport Commission'",)),
+    # Added after the first run. The words "purchaser", "client" and "contractor" are not in the
+    # instructions, so these show whether the model understood the roles or only learned a word.
+    Case("new wording", "Which client placed the highest number of orders?",
+         (_top_departments(ORDERS, 1),)),
+    Case("new wording", "Which purchaser ordered the least in total?",
+         ("SELECT department FROM purchase_orders "
+          f"GROUP BY department ORDER BY {AMOUNT} LIMIT 1",)),
+    Case("new wording", "Which contractor got the most money from the airport?",
+         (_top_suppliers(1, "department = 'Airport Commission'"),)),
+    Case("new wording", "Who bought the most from Medline?",
+         ("SELECT department FROM purchase_orders WHERE supplier ILIKE '%MEDLINE%' "
+          f"GROUP BY department ORDER BY {AMOUNT} DESC LIMIT 1",)),
     # The table cannot answer these.
     Case("must decline", "Which suppliers delivered late?"),
     Case("must decline", "How much did the city actually pay Turner Construction?"),

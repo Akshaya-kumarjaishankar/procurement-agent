@@ -44,7 +44,7 @@ def con(tmp_path: Path) -> Iterator[duckdb.DuckDBPyConnection]:
                 ('1', DATE '2025-07-10', 'Public Health', 'ACME', 'C1', 500.00::DECIMAL(18, 2)),
                 ('2', DATE '2025-12-31', 'Airport Commission', 'TURNER', NULL, 400.00),
                 ('3', DATE '2025-12-01', 'Airport Commission', 'ACME', 'C1', 300.00),
-                ('4', DATE '2026-01-05', 'Public Library', 'BOLT', NULL, 20.00),
+                ('4', DATE '2026-01-05', 'Public Library', 'MEDLINE', NULL, 20.00),
                 ('5', NULL, 'Public Works', 'BOLT', 'C2', 10.00)
             ) AS t(po_number, order_date, department, supplier, contract_number, ordered_amount)
         """)
