@@ -1,40 +1,42 @@
-"""Download one year of San Francisco purchase-order lines from the city's open data site."""
+"""Download the clean table that the procurement pipeline published."""
 
+import hashlib
 import shutil
 import ssl
 import urllib.request
 from pathlib import Path
-from urllib.parse import urlencode
 
 import truststore
 
-DATASET_URL = "https://data.sf.gov/resource/ebsh-uavg.csv"
-FISCAL_YEAR = 2026  # July 1, 2025 to June 30, 2026
-RAW_FILE = Path(f"data/raw/sf_purchase_orders_{FISCAL_YEAR}.csv")
+# One fixed version. A new export gets a new release, a new address and a new fingerprint.
+RELEASE = "https://github.com/Akshaya-kumarjaishankar/procurement-pipeline/releases/download"
+DATA_URL = f"{RELEASE}/data-2026-12-27/purchase_orders_2026.parquet"
+DATA_SHA256 = "a267bbb95b296a2c8e4cf4083bb0afa2149d0eb73433a72b6ede4625eb87fe44"
+DATA_FILE = Path("data/raw/purchase_orders_2026.parquet")
 
 
-def download(base_url: str, fiscal_year: int, target: Path) -> None:
-    """Save the rows of one fiscal year as a CSV file."""
-    query = urlencode({"fiscal_year": fiscal_year, "$limit": 2_000_000})
-    request = urllib.request.Request(
-        f"{base_url}?{query}", headers={"User-Agent": "procurement-agent (student project)"}
-    )
+def download(url: str, sha256: str, target: Path) -> None:
+    """Save the file, but only if its fingerprint is the one we expect."""
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_suffix(".part")
     # Check the website's certificate with the computer's own trusted list, as browsers do.
     context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     with (
-        urllib.request.urlopen(request, timeout=600, context=context) as response,
+        urllib.request.urlopen(url, timeout=600, context=context) as response,
         partial.open("wb") as file,
     ):
         shutil.copyfileobj(response, file)
-    partial.replace(target)  # Only a finished download gets the final name.
+    with partial.open("rb") as file:
+        found = hashlib.file_digest(file, "sha256").hexdigest()
+    if found != sha256:
+        partial.unlink()
+        raise ValueError(f"The downloaded file is not the expected one: {found}")
+    partial.replace(target)  # Only a complete and checked file gets the final name.
 
 
 def main() -> None:
-    print(f"Downloading fiscal year {FISCAL_YEAR}. This can take a few minutes...")
-    download(DATASET_URL, FISCAL_YEAR, RAW_FILE)
-    print(f"Saved {RAW_FILE} ({RAW_FILE.stat().st_size / 1_000_000:.1f} MB)")
+    download(DATA_URL, DATA_SHA256, DATA_FILE)
+    print(f"Saved {DATA_FILE} ({DATA_FILE.stat().st_size / 1_000_000:.1f} MB), fingerprint checked")
 
 
 if __name__ == "__main__":

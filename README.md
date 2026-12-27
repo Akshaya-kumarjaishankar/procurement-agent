@@ -8,7 +8,7 @@ An agent that answers questions about public city purchasing data by turning the
 
 | Part | Status |
 |---|---|
-| Download, clean and check the data | Done |
+| Data from the [procurement pipeline](https://github.com/Akshaya-kumarjaishankar/procurement-pipeline) | Done |
 | SQL guardrails | Done |
 | Language model connection | Done |
 | Agent | Done |
@@ -17,13 +17,14 @@ An agent that answers questions about public city purchasing data by turning the
 | CI: tests and published image | Done |
 | Deployment on Azure | Done |
 | Evaluation: 24 questions with known answers | Done |
-| Use tables from a Databricks pipeline | Planned |
 
 ## The data
 
 [Purchasing Commodity Data](https://data.sf.gov/d/ebsh-uavg), published by the City and County of San Francisco under the [Public Domain Dedication and License](http://opendatacommons.org/licenses/pddl/1.0/). This project uses fiscal year 2026: July 1, 2025 to June 30, 2026.
 
-One row is one line of a purchase order. The raw file is not stored here; the download step fetches it.
+The [procurement pipeline](https://github.com/Akshaya-kumarjaishankar/procurement-pipeline) cleans and checks this data in Databricks and publishes the clean table as one file. The agent uses a copy of that file, so it keeps working when Databricks is off. The copy does not update by itself: new data needs a new pipeline run, a new release and a new version of the agent.
+
+One row is one line of a purchase order. The data is not stored in this repository; the download step fetches it and checks its fingerprint (SHA-256), so a changed or damaged file is refused.
 
 ## Run it
 
@@ -99,7 +100,7 @@ docker build -t procurement-agent .
 docker run --rm -p 8000:8000 --env-file .env procurement-agent
 ```
 
-The build has two stages. The first downloads the data and builds the table. The second holds only the code, the packages and the finished table, and runs as a normal user, not as administrator. The model key is passed in when the container starts and is never stored in the image.
+The build has two stages. The first downloads the pipeline's file and builds the table. The second holds only the code, the packages and the finished table, and runs as a normal user, not as administrator. The model key is passed in when the container starts and is never stored in the image.
 
 ## CI
 
@@ -183,23 +184,15 @@ Check it with `.venv\Scripts\python -m scripts.try_model`. The tests use a fake 
 
 ## Data checks
 
-The local copy was compared with totals calculated on the city's own site on December 25, 2026:
+The table was compared with totals calculated on the city's own site on December 25, 2026:
 
-| Check | City's site | Local table |
+| Check | City's site | Agent's table |
 |---|---|---|
 | Order lines | 538,783 | 538,783 |
 | Orders | 105,066 | 105,066 |
 | Ordered amount | $9,156,636,525.41 | $9,156,636,525.41 |
 
-The city updates the data weekly, so later downloads can differ slightly.
-
-## Cleaning rules
-
-- Rows that are identical in every column are removed. This year has none.
-- Rows without a readable amount are removed. This year has none.
-- A quantity of 0 becomes empty, because it means the quantity was not recorded.
-- A repeated line number is kept, because the city can split one line into parts.
-- Supplier names are standardised: capitals, no punctuation, no legal ending. 5,138 names become 5,119. The original name is kept in `supplier_original`.
+The cleaning rules and the quality checks are in the pipeline's repository. When the agent's table is built, the build stops if the columns differ from what the agent expects or if there are too few rows.
 
 ## Known limits
 
