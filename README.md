@@ -4,18 +4,19 @@
 
 An agent that answers questions about public city purchasing data by turning them into safe, read-only SQL.
 
-**Status: work in progress.** The agent and its web API run on your own computer. Its answer quality has not been measured yet, and it is not online yet.
+**Status: work in progress.** The agent runs on Azure Container Apps. Its answer quality is being measured now.
 
 | Part | Status |
 |---|---|
 | Download, clean and check the data | Done |
 | SQL guardrails | Done |
 | Language model connection | Done |
-| Agent | Working, answer quality not measured yet |
+| Agent | Working |
 | Web API | Done |
 | Docker image | Done |
 | CI: tests and published image | Done |
-| Deployment on Azure | Next |
+| Deployment on Azure | Done |
+| Evaluation: 20 questions with known answers | In progress, no score yet |
 
 ## The data
 
@@ -109,6 +110,40 @@ After every push to `main`, GitHub Actions:
 4. publishes it to the GitHub Container Registry, tagged `latest` and with the commit ID.
 
 If one step fails, the next ones do not run.
+
+## Deployment
+
+The published image runs on Azure Container Apps:
+
+- It stops when nobody uses it and starts again at the next request, so the first answer takes longer.
+- At most one copy runs, which keeps the cost low.
+- Both keys are stored as Azure secrets. They are not in the code or in the image.
+- `POST /ask` needs an access key. Without it, the answer is code 401.
+
+To put a new version online after CI has passed:
+
+```powershell
+$image = "ghcr.io/akshaya-kumarjaishankar/procurement-agent:$(git rev-parse HEAD)"
+az containerapp update --name procurement-agent --resource-group rg-procurement-agent --image $image
+```
+
+The commit ID is used instead of `latest`, so it is always clear which version is running.
+
+## Evaluation
+
+```powershell
+.venv\Scripts\python -m scripts.evaluate baseline
+```
+
+This asks the 20 questions in `evaluation/cases.py`, which takes about 7 minutes on the free model plan. Each question has a hand-written query that gives the right answer, or must be declined.
+
+Plain code decides whether an answer is right (`evaluation/scoring.py`):
+
+1. The rows the agent found must match the right answer.
+2. The sentence it wrote must contain that answer.
+3. Questions the data cannot answer, and requests to change data, must be declined.
+
+Results are saved in `evaluation/results/` and never overwritten. The check does not judge how well a sentence is written, so a person still reads the answers.
 
 ## Language model
 
